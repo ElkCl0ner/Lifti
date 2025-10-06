@@ -1,0 +1,214 @@
+#include "RendererOneSlice.hpp"
+
+#include <exception>
+#include <cstring>
+
+#include "GlUtils.hpp"
+
+const char* vertexShaderSource = R"(
+    #version 330 core
+
+    layout(location = 0) in vec2 inPos;   // fullscreen quad positions (-1..1)
+    layout(location = 1) in vec3 inUV;    // 0..1 texture coords
+
+    out vec3 texCoord;
+
+    void main()
+    {
+        texCoord = inUV;
+        gl_Position = vec4(inPos, 0.0, 1.0);
+    }
+)";
+
+const char* fragmentShaderSource = R"(
+    #version 330 core
+
+    uniform sampler3D volumeTex;
+
+    in vec3 texCoord;
+    out vec4 fragColor;
+
+    void main()
+    {
+        float value = texture(volumeTex, texCoord).r * 20.0f;
+        fragColor = vec4(value, value, value, 1.0);
+    }
+)";
+
+void RendererOneSlice::updateVao()
+{
+    float verts[6 * (2 + 3)];  // 6 verts with 2 ndc coords and 3 uvw coords
+
+    float topLeftNdc_x;
+    float topLeftNdc_y;
+    float bottomRightNdc_x;
+    float bottomRightNdc_y;
+
+    if (this->windowWidth == this->windowHeight)
+    {
+        topLeftNdc_x = -1.0f;
+        topLeftNdc_y = -1.0f;
+        bottomRightNdc_x = 1.0f;
+        bottomRightNdc_y = 1.0f;
+    }
+    else if (this->windowWidth > this->windowHeight)
+    {
+        float aspectRatio = 1.0f * this->windowHeight / this->windowWidth;
+        topLeftNdc_x = -aspectRatio;
+        topLeftNdc_y = -1.0f;
+        bottomRightNdc_x = aspectRatio;
+        bottomRightNdc_y = 1.0f;
+    }
+    else
+    {
+        float aspectRatio = 1.0f * this->windowWidth / this->windowHeight;
+        topLeftNdc_x = -1.0;
+        topLeftNdc_y = -aspectRatio;
+        bottomRightNdc_x = 1.0;
+        bottomRightNdc_y = aspectRatio;
+    }
+
+    if (this->sliceAxis == Axis::X)
+    {
+        float temp[] = {
+            // pos      // uvw
+            topLeftNdc_x,     topLeftNdc_y,     this->sliceIndex, 0.0f, 0.0f,
+            bottomRightNdc_x, topLeftNdc_y,     this->sliceIndex, 1.0f, 0.0f,
+            bottomRightNdc_x, bottomRightNdc_y, this->sliceIndex, 1.0f, 1.0f,
+
+            topLeftNdc_x,     topLeftNdc_y,     this->sliceIndex, 0.0f, 0.0f,
+            bottomRightNdc_x, bottomRightNdc_y, this->sliceIndex, 1.0f, 1.0f,
+            topLeftNdc_x,     bottomRightNdc_y, this->sliceIndex, 0.0f, 1.0f,
+        };
+        memcpy(verts, temp, sizeof(verts));
+    }
+    else if (this->sliceAxis == Axis::Y)
+    {
+        float temp[] = {
+            // pos      // uvw
+            topLeftNdc_x,     topLeftNdc_y,     0.0f, this->sliceIndex, 0.0f,
+            bottomRightNdc_x, topLeftNdc_y,     1.0f, this->sliceIndex, 0.0f,
+            bottomRightNdc_x, bottomRightNdc_y, 1.0f, this->sliceIndex, 1.0f,
+
+            topLeftNdc_x,     topLeftNdc_y,     0.0f, this->sliceIndex, 0.0f,
+            bottomRightNdc_x, bottomRightNdc_y, 1.0f, this->sliceIndex, 1.0f,
+            topLeftNdc_x,     bottomRightNdc_y, 0.0f, this->sliceIndex, 1.0f,
+        };
+        memcpy(verts, temp, sizeof(verts));
+    }
+    else
+    {
+        float temp[] = {
+            // pos      // uvw
+            topLeftNdc_x,     topLeftNdc_y,     0.0f, 0.0f, this->sliceIndex,
+            bottomRightNdc_x, topLeftNdc_y,     1.0f, 0.0f, this->sliceIndex,
+            bottomRightNdc_x, bottomRightNdc_y, 1.0f, 1.0f, this->sliceIndex,
+
+            topLeftNdc_x,     topLeftNdc_y,     0.0f, 0.0f, this->sliceIndex,
+            bottomRightNdc_x, bottomRightNdc_y, 1.0f, 1.0f, this->sliceIndex,
+            topLeftNdc_x,     bottomRightNdc_y, 0.0f, 1.0f, this->sliceIndex,
+        };
+        memcpy(verts, temp, sizeof(verts));
+    }
+
+    // Update VBO data
+    glBindVertexArray(this->VAO);
+    glBindBuffer(GL_ARRAY_BUFFER, this->VBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(verts), verts, GL_DYNAMIC_DRAW);
+
+    // Layout: 2D position + 3D texcoord
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(2 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+
+    glBindVertexArray(0);
+}
+
+RendererOneSlice::RendererOneSlice()
+{
+    // Create Program
+    this->program = createProgram(vertexShaderSource, fragmentShaderSource);
+
+    // VAO
+    glGenVertexArrays(1, &(this->VAO));
+    glGenBuffers(1, &(this->VBO));
+
+    // Generate the 3D texture
+    glGenTextures(1, &(this->texture));
+    glBindTexture(GL_TEXTURE_3D, this->texture);
+
+    glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, GL_CLAMP);
+    glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, GL_CLAMP);
+    glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP);
+
+    glBindTexture(GL_TEXTURE_3D, 0);
+
+    // Set initial VAO
+    this->updateVao();
+}
+
+RendererOneSlice::~RendererOneSlice()
+{
+    glDeleteTextures(1, &(this->texture));
+    glDeleteProgram(this->program);
+}
+
+void RendererOneSlice::setNiftiData(const NiftiData& niftiData)
+{
+    glBindTexture(GL_TEXTURE_3D, this->texture);
+
+    glTexImage3D(
+        GL_TEXTURE_3D,
+        0,                  // mipmap level
+        GL_R8,              // internal format: 1 channel 8-bit
+        niftiData.header.dim[1],
+        niftiData.header.dim[2],
+        niftiData.header.dim[3],
+        0,                  // border
+        GL_RED,             // format of the pixel data
+        GL_UNSIGNED_BYTE,   // type of the pixel data
+        niftiData.data
+    );
+
+    glBindTexture(GL_TEXTURE_3D, 0);
+}
+
+void RendererOneSlice::selectSliceAxis(const Axis sliceAxis)
+{
+    this->sliceAxis = sliceAxis;
+    this->updateVao();
+}
+
+void RendererOneSlice::selectSliceIndex(const float sliceIndex)
+{
+    this->sliceIndex = sliceIndex;
+    this->updateVao();
+}
+
+void RendererOneSlice::updateWindowDimensions(unsigned int width, unsigned int height)
+{
+    this->windowWidth = width;
+    this->windowHeight = height;
+    this->updateVao();
+}
+
+void RendererOneSlice::onRender()
+{
+    glUseProgram(this->program);
+
+    GLint loc = glGetUniformLocation(this->program, "volumeTex");
+    glUniform1i(loc, 0);
+
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_3D, this->texture);
+
+    glBindVertexArray(this->VAO);
+    glDrawArrays(GL_TRIANGLES, 0, 6);
+    glBindVertexArray(0);
+
+    glBindTexture(GL_TEXTURE_3D, 0);
+}
