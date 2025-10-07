@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstring>
 #include <exception>
+#include <iostream>
 
 #include "Application.hpp"
 #include "GlUtils.hpp"
@@ -41,7 +42,7 @@ void RendererOneSlice::updateVao()
 {
     Application& app = Application::getInstance();
 
-    float windowAspectRatio = 1.0f * app.windowDim[0] / app.windowDim[1];
+    float windowAspectRatio = 1.0f * (app.windowDim[0] - 256) / app.windowDim[1];
     float sliceAspectRatio;
     if (sliceAxis == Axis::X)
     {
@@ -62,11 +63,11 @@ void RendererOneSlice::updateVao()
     float topLeftNdc_y;
     float bottomRightNdc_x;
     float bottomRightNdc_y;
-
+    float sidebarNdcWidth = 2.0f * 256 / app.windowDim[0];
     if (sliceAspectRatio > windowAspectRatio)
     {
         float ratio = windowAspectRatio / sliceAspectRatio;
-        topLeftNdc_x = -1.0f;
+        topLeftNdc_x = -1.0f + sidebarNdcWidth;
         topLeftNdc_y = -ratio;
         bottomRightNdc_x = 1.0f;
         bottomRightNdc_y = ratio;
@@ -74,9 +75,10 @@ void RendererOneSlice::updateVao()
     else
     {
         float ratio = sliceAspectRatio / windowAspectRatio;
-        topLeftNdc_x = -ratio;
+        float widthLeft = (2.0f - sidebarNdcWidth);
+        topLeftNdc_x = sidebarNdcWidth / 2.0f - ratio * widthLeft / 2.0f;
         topLeftNdc_y = -1.0f;
-        bottomRightNdc_x = ratio;
+        bottomRightNdc_x = sidebarNdcWidth / 2.0f + ratio * widthLeft / 2.0f;
         bottomRightNdc_y = 1.0f;
     }
 
