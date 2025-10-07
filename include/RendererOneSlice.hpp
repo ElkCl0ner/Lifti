@@ -1,12 +1,15 @@
+#pragma once
+
 #include <glad/glad.h>
 
+#include "EventManager.hpp"
 #include "NiftiData.hpp"
 
 enum class Axis
 {
-    X,
-    Y,
-    Z
+    X = 0,
+    Y = 1,
+    Z = 2
 };
 
 class RendererOneSlice
@@ -18,18 +21,16 @@ class RendererOneSlice
         GLuint texture;
 
         Axis sliceAxis = Axis::X;
-        float sliceIndex = 0.5f;
-        unsigned int windowWidth;
-        unsigned int windowHeight;
+        float* sliceIndices;
+        unsigned int* windowDim;
+        unsigned int niftiDim[3] = {0};
 
         void updateVao();
 
     public:
-        RendererOneSlice();
+        RendererOneSlice(float* sliceIndices, unsigned int* windowDim);
         ~RendererOneSlice();
         void setNiftiData(const NiftiData& niftiData);
-        void selectSliceAxis(const Axis sliceAxis);
-        void selectSliceIndex(const float sliceIndex);
-        void updateWindowDimensions(unsigned int width, unsigned int height);
+        void onEvent(char typeMask, struct State& previousState, struct State& currentState);
         void onRender();
 };

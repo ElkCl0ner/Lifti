@@ -1,5 +1,6 @@
 #include "RendererOneSlice.hpp"
 
+#include <algorithm>
 #include <exception>
 #include <cstring>
 
@@ -44,16 +45,16 @@ void RendererOneSlice::updateVao()
     float bottomRightNdc_x;
     float bottomRightNdc_y;
 
-    if (this->windowWidth == this->windowHeight)
+    if (this->windowDim[0] == this->windowDim[1])
     {
         topLeftNdc_x = -1.0f;
         topLeftNdc_y = -1.0f;
         bottomRightNdc_x = 1.0f;
         bottomRightNdc_y = 1.0f;
     }
-    else if (this->windowWidth > this->windowHeight)
+    else if (this->windowDim[0] > this->windowDim[1])
     {
-        float aspectRatio = 1.0f * this->windowHeight / this->windowWidth;
+        float aspectRatio = 1.0f * this->windowDim[1] / this->windowDim[0];
         topLeftNdc_x = -aspectRatio;
         topLeftNdc_y = -1.0f;
         bottomRightNdc_x = aspectRatio;
@@ -61,7 +62,7 @@ void RendererOneSlice::updateVao()
     }
     else
     {
-        float aspectRatio = 1.0f * this->windowWidth / this->windowHeight;
+        float aspectRatio = 1.0f * this->windowDim[0] / this->windowDim[1];
         topLeftNdc_x = -1.0;
         topLeftNdc_y = -aspectRatio;
         bottomRightNdc_x = 1.0;
@@ -72,13 +73,13 @@ void RendererOneSlice::updateVao()
     {
         float temp[] = {
             // pos      // uvw
-            topLeftNdc_x,     topLeftNdc_y,     this->sliceIndex, 0.0f, 0.0f,
-            bottomRightNdc_x, topLeftNdc_y,     this->sliceIndex, 1.0f, 0.0f,
-            bottomRightNdc_x, bottomRightNdc_y, this->sliceIndex, 1.0f, 1.0f,
+            topLeftNdc_x,     topLeftNdc_y,     this->sliceIndices[0], 0.0f, 0.0f,
+            bottomRightNdc_x, topLeftNdc_y,     this->sliceIndices[0], 1.0f, 0.0f,
+            bottomRightNdc_x, bottomRightNdc_y, this->sliceIndices[0], 1.0f, 1.0f,
 
-            topLeftNdc_x,     topLeftNdc_y,     this->sliceIndex, 0.0f, 0.0f,
-            bottomRightNdc_x, bottomRightNdc_y, this->sliceIndex, 1.0f, 1.0f,
-            topLeftNdc_x,     bottomRightNdc_y, this->sliceIndex, 0.0f, 1.0f,
+            topLeftNdc_x,     topLeftNdc_y,     this->sliceIndices[0], 0.0f, 0.0f,
+            bottomRightNdc_x, bottomRightNdc_y, this->sliceIndices[0], 1.0f, 1.0f,
+            topLeftNdc_x,     bottomRightNdc_y, this->sliceIndices[0], 0.0f, 1.0f,
         };
         memcpy(verts, temp, sizeof(verts));
     }
@@ -86,13 +87,13 @@ void RendererOneSlice::updateVao()
     {
         float temp[] = {
             // pos      // uvw
-            topLeftNdc_x,     topLeftNdc_y,     0.0f, this->sliceIndex, 0.0f,
-            bottomRightNdc_x, topLeftNdc_y,     1.0f, this->sliceIndex, 0.0f,
-            bottomRightNdc_x, bottomRightNdc_y, 1.0f, this->sliceIndex, 1.0f,
+            topLeftNdc_x,     topLeftNdc_y,     0.0f, this->sliceIndices[1], 0.0f,
+            bottomRightNdc_x, topLeftNdc_y,     1.0f, this->sliceIndices[1], 0.0f,
+            bottomRightNdc_x, bottomRightNdc_y, 1.0f, this->sliceIndices[1], 1.0f,
 
-            topLeftNdc_x,     topLeftNdc_y,     0.0f, this->sliceIndex, 0.0f,
-            bottomRightNdc_x, bottomRightNdc_y, 1.0f, this->sliceIndex, 1.0f,
-            topLeftNdc_x,     bottomRightNdc_y, 0.0f, this->sliceIndex, 1.0f,
+            topLeftNdc_x,     topLeftNdc_y,     0.0f, this->sliceIndices[1], 0.0f,
+            bottomRightNdc_x, bottomRightNdc_y, 1.0f, this->sliceIndices[1], 1.0f,
+            topLeftNdc_x,     bottomRightNdc_y, 0.0f, this->sliceIndices[1], 1.0f,
         };
         memcpy(verts, temp, sizeof(verts));
     }
@@ -100,13 +101,13 @@ void RendererOneSlice::updateVao()
     {
         float temp[] = {
             // pos      // uvw
-            topLeftNdc_x,     topLeftNdc_y,     0.0f, 0.0f, this->sliceIndex,
-            bottomRightNdc_x, topLeftNdc_y,     1.0f, 0.0f, this->sliceIndex,
-            bottomRightNdc_x, bottomRightNdc_y, 1.0f, 1.0f, this->sliceIndex,
+            topLeftNdc_x,     topLeftNdc_y,     0.0f, 0.0f, this->sliceIndices[2],
+            bottomRightNdc_x, topLeftNdc_y,     1.0f, 0.0f, this->sliceIndices[2],
+            bottomRightNdc_x, bottomRightNdc_y, 1.0f, 1.0f, this->sliceIndices[2],
 
-            topLeftNdc_x,     topLeftNdc_y,     0.0f, 0.0f, this->sliceIndex,
-            bottomRightNdc_x, bottomRightNdc_y, 1.0f, 1.0f, this->sliceIndex,
-            topLeftNdc_x,     bottomRightNdc_y, 0.0f, 1.0f, this->sliceIndex,
+            topLeftNdc_x,     topLeftNdc_y,     0.0f, 0.0f, this->sliceIndices[2],
+            bottomRightNdc_x, bottomRightNdc_y, 1.0f, 1.0f, this->sliceIndices[2],
+            topLeftNdc_x,     bottomRightNdc_y, 0.0f, 1.0f, this->sliceIndices[2],
         };
         memcpy(verts, temp, sizeof(verts));
     }
@@ -126,7 +127,9 @@ void RendererOneSlice::updateVao()
     glBindVertexArray(0);
 }
 
-RendererOneSlice::RendererOneSlice()
+RendererOneSlice::RendererOneSlice(float* sliceIndices, unsigned int* windowDim)
+: sliceIndices(sliceIndices),
+  windowDim(windowDim)
 {
     // Create Program
     this->program = createProgram(vertexShaderSource, fragmentShaderSource);
@@ -177,23 +180,47 @@ void RendererOneSlice::setNiftiData(const NiftiData& niftiData)
     glBindTexture(GL_TEXTURE_3D, 0);
 }
 
-void RendererOneSlice::selectSliceAxis(const Axis sliceAxis)
+void RendererOneSlice::onEvent(char typeMask, struct State& previousState, struct State& currentState)
 {
-    this->sliceAxis = sliceAxis;
-    this->updateVao();
-}
+    if (typeMask & WINDOW_EVENT)
+    {
+        this->windowDim[0] = currentState.window.width;
+        this->windowDim[1] = currentState.window.height;
+        this->updateVao();
+    }
 
-void RendererOneSlice::selectSliceIndex(const float sliceIndex)
-{
-    this->sliceIndex = sliceIndex;
-    this->updateVao();
-}
+    if (typeMask & MOUSE_EVENT)
+    {}
 
-void RendererOneSlice::updateWindowDimensions(unsigned int width, unsigned int height)
-{
-    this->windowWidth = width;
-    this->windowHeight = height;
-    this->updateVao();
+    if (typeMask & KEYBOARD_EVENT)
+    {
+        if (currentState.keyboard.KEY_1 == GLFW_PRESS || currentState.keyboard.KEY_1 == GLFW_REPEAT)
+        {
+            this->sliceAxis = Axis::X;
+            this->updateVao();
+        }
+        else if (currentState.keyboard.KEY_2 == GLFW_PRESS || currentState.keyboard.KEY_2 == GLFW_REPEAT)
+        {
+            this->sliceAxis = Axis::Y;
+            this->updateVao();
+        }
+        else if (currentState.keyboard.KEY_3 == GLFW_PRESS || currentState.keyboard.KEY_2 == GLFW_REPEAT)
+        {
+            this->sliceAxis = Axis::Z;
+            this->updateVao();
+        }
+
+        if (currentState.keyboard.LEFT == GLFW_PRESS || currentState.keyboard.LEFT == GLFW_REPEAT)
+        {
+            this->sliceIndices[(int)this->sliceAxis] = std::max(0.0f, std::min(1.0f, this->sliceIndices[(int)this->sliceAxis] + 0.01f));
+            this->updateVao();
+        }
+        else if (currentState.keyboard.RIGHT == GLFW_PRESS || currentState.keyboard.RIGHT == GLFW_REPEAT)
+        {
+            this->sliceIndices[(int)this->sliceAxis] = std::max(0.0f, std::min(1.0f, this->sliceIndices[(int)this->sliceAxis] - 0.01f));
+            this->updateVao();
+        }
+    }
 }
 
 void RendererOneSlice::onRender()

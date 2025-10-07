@@ -4,56 +4,11 @@
 #include <exception>
 #include <algorithm>
 
-#include "imgui.h"
-#include "imgui_impl_glfw.h"
-#include "imgui_impl_opengl3.h"
+#include <imgui.h>
+#include <imgui_impl_glfw.h>
+#include <imgui_impl_opengl3.h>
 
-void framebuffer_size_callback(GLFWwindow*, int width, int height) {
-    glViewport(0, 0, width, height);
-    Application& app = Application::getInstance();
-    app.rendererOneSlice->updateWindowDimensions(width, height);
-}
-
-void onScroll(GLFWwindow*, double xoffset, double yoffset)
-{
-    Application& app = Application::getInstance();
-    app.sliceIndex = std::max(0.0f, std::min(1.0f, app.sliceIndex + (float)xoffset * 0.1f));
-    app.rendererOneSlice->selectSliceIndex(app.sliceIndex);
-}
-
-void onKey(GLFWwindow*, int key, int scancode, int action, int mods)
-{
-    Application& app = Application::getInstance();
-
-    if (action == GLFW_PRESS || action == GLFW_REPEAT)
-    {
-        if (key == GLFW_KEY_LEFT)
-        {
-            app.sliceIndex = std::max(0.0f, std::min(1.0f, app.sliceIndex - 0.02f));
-        }
-        else if (key == GLFW_KEY_RIGHT)
-        {
-            app.sliceIndex = std::max(0.0f, std::min(1.0f, app.sliceIndex + 0.02f));
-        }
-        else if (key == GLFW_KEY_1)
-        {
-            app.rendererOneSlice->selectSliceAxis(Axis::X);
-            return;
-        }
-        else if (key == GLFW_KEY_2)
-        {
-            app.rendererOneSlice->selectSliceAxis(Axis::Y);
-            return;
-        }
-        else if (key == GLFW_KEY_3)
-        {
-            app.rendererOneSlice->selectSliceAxis(Axis::Z);
-            return;
-        }
-    }
-
-    app.rendererOneSlice->selectSliceIndex(app.sliceIndex);
-}
+#include "EventManager.hpp"
 
 Application::Application()
 {
@@ -75,9 +30,14 @@ Application::Application()
         glfwTerminate();
         throw std::runtime_error("Failed to create GLFW window.");
     }
-
     glfwMakeContextCurrent(this->window);
-    glfwSetFramebufferSizeCallback(this->window, framebuffer_size_callback);
+
+    // Bind event callbacks
+    glfwSetFramebufferSizeCallback(this->window, EventManager::onWindowResize);
+    glfwSetMouseButtonCallback(this->window, EventManager::onMouseButton);
+    glfwSetCursorPosCallback(this->window, EventManager::onCursorPosition);
+    glfwSetScrollCallback(this->window, EventManager::onScroll);
+    glfwSetKeyCallback(this->window, EventManager::onKey);
     glfwSwapInterval(1); // Enable V-Sync
 
     // Initialize GLAD
@@ -102,7 +62,7 @@ Application::Application()
     ImGui_ImplOpenGL3_Init("#version 330");
 
     // Instanciate Renderers
-    this->rendererOneSlice = new RendererOneSlice();
+    this->rendererOneSlice = new RendererOneSlice(this->sliceIndices, this->windowDim);
 }
 
 Application::~Application()
@@ -129,15 +89,13 @@ void Application::start()
 
     NiftiData niftiData(this->filepath);
     this->rendererOneSlice->setNiftiData(niftiData);
-    glfwSetScrollCallback(this->window, onScroll);
-    glfwSetKeyCallback(this->window, onKey);
     while (this->isRunning)
     {
         glfwWaitEvents();
 
         if (glfwWindowShouldClose(this->window))
         {
-            this->isRunning = false;
+            this->stop();
         }
 
         // Start ImGui frame
@@ -153,6 +111,13 @@ void Application::start()
 
         // Draw
         glClear(GL_COLOR_BUFFER_BIT);
+        State previousState;
+        State currentState;
+        char eventTypeMask = EventManager::queryState(previousState, currentState);
+        if (eventTypeMask)
+        {
+            this->rendererOneSlice->onEvent(eventTypeMask, previousState, currentState);
+        }
         this->rendererOneSlice->onRender();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
