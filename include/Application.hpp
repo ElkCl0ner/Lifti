@@ -15,10 +15,12 @@ class Application
         ~Application();
         
     public:
+        char* filepath;
+
+        RendererOneSlice* rendererOneSlice;
+        
         unsigned int windowDim[2] = {1280, 1024};
         float sliceIndices[3] = {0.5f, 0.5f, 0.5f};
-        RendererOneSlice* rendererOneSlice;
-        char* filepath;
 
         Application(const Application&) = delete;
         Application& operator=(const Application&) = delete;

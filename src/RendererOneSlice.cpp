@@ -1,8 +1,8 @@
 #include "RendererOneSlice.hpp"
 
 #include <algorithm>
-#include <exception>
 #include <cstring>
+#include <exception>
 
 #include "Application.hpp"
 #include "GlUtils.hpp"
@@ -41,6 +41,21 @@ void RendererOneSlice::updateVao()
 {
     Application& app = Application::getInstance();
 
+    float windowAspectRatio = 1.0f * app.windowDim[0] / app.windowDim[1];
+    float sliceAspectRatio;
+    if (sliceAxis == Axis::X)
+    {
+        sliceAspectRatio = 1.0f * this->niftiDim[2] / this->niftiDim[1];
+    }
+    else if (sliceAxis == Axis::Y)
+    {
+        sliceAspectRatio = 1.0f * this->niftiDim[0] / this->niftiDim[2];
+    }
+    else
+    {
+        sliceAspectRatio = 1.0f * this->niftiDim[0] / this->niftiDim[1];
+    }
+
     float verts[6 * (2 + 3)];  // 6 verts with 2 ndc coords and 3 uvw coords
 
     float topLeftNdc_x;
@@ -48,28 +63,21 @@ void RendererOneSlice::updateVao()
     float bottomRightNdc_x;
     float bottomRightNdc_y;
 
-    if (app.windowDim[0] == app.windowDim[1])
+    if (sliceAspectRatio > windowAspectRatio)
     {
+        float ratio = windowAspectRatio / sliceAspectRatio;
         topLeftNdc_x = -1.0f;
-        topLeftNdc_y = -1.0f;
+        topLeftNdc_y = -ratio;
         bottomRightNdc_x = 1.0f;
-        bottomRightNdc_y = 1.0f;
-    }
-    else if (app.windowDim[0] > app.windowDim[1])
-    {
-        float aspectRatio = 1.0f * app.windowDim[1] / app.windowDim[0];
-        topLeftNdc_x = -aspectRatio;
-        topLeftNdc_y = -1.0f;
-        bottomRightNdc_x = aspectRatio;
-        bottomRightNdc_y = 1.0f;
+        bottomRightNdc_y = ratio;
     }
     else
     {
-        float aspectRatio = 1.0f * app.windowDim[0] / app.windowDim[1];
-        topLeftNdc_x = -1.0;
-        topLeftNdc_y = -aspectRatio;
-        bottomRightNdc_x = 1.0;
-        bottomRightNdc_y = aspectRatio;
+        float ratio = sliceAspectRatio / windowAspectRatio;
+        topLeftNdc_x = -ratio;
+        topLeftNdc_y = -1.0f;
+        bottomRightNdc_x = ratio;
+        bottomRightNdc_y = 1.0f;
     }
 
     if (this->sliceAxis == Axis::X)
@@ -176,6 +184,10 @@ void RendererOneSlice::setNiftiData(const NiftiData& niftiData)
     );
 
     glBindTexture(GL_TEXTURE_3D, 0);
+
+    this->niftiDim[0] = niftiData.header.dim[1],
+    this->niftiDim[1] = niftiData.header.dim[2],
+    this->niftiDim[2] = niftiData.header.dim[3],
 
     this->updateVao();
 }
