@@ -21,14 +21,12 @@ class RendererOneSlice
         GLuint texture;
 
         Axis sliceAxis = Axis::X;
-        float* sliceIndices;
-        unsigned int* windowDim;
         unsigned int niftiDim[3] = {0};
 
         void updateVao();
 
     public:
-        RendererOneSlice(float* sliceIndices, unsigned int* windowDim);
+        RendererOneSlice();
         ~RendererOneSlice();
         void setNiftiData(const NiftiData& niftiData);
         void onEvent(char typeMask, struct State& previousState, struct State& currentState);

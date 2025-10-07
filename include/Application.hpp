@@ -10,13 +10,13 @@ class Application
     private:
         GLFWwindow* window;
         bool isRunning;
-        unsigned int windowDim[2] = {1280, 1024};
-        float sliceIndices[3] = {0.5f, 0.5f, 0.5f};
-
+        
         Application();
         ~Application();
         
     public:
+        unsigned int windowDim[2] = {1280, 1024};
+        float sliceIndices[3] = {0.5f, 0.5f, 0.5f};
         RendererOneSlice* rendererOneSlice;
         char* filepath;
 

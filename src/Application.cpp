@@ -62,7 +62,7 @@ Application::Application()
     ImGui_ImplOpenGL3_Init("#version 330");
 
     // Instanciate Renderers
-    this->rendererOneSlice = new RendererOneSlice(this->sliceIndices, this->windowDim);
+    this->rendererOneSlice = new RendererOneSlice();
 }
 
 Application::~Application()
