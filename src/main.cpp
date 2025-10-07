@@ -4,7 +4,8 @@
 int main(int argc, char* argv[]) {
 
     Application& app = Application::getInstance();
-    app.filepath = argv[1];
+    NiftiData niftiData(argv[1]);
+    app.setNiftiData(niftiData);
     app.start();
 
     return 0;

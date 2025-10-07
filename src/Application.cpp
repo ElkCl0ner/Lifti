@@ -61,6 +61,19 @@ Application::Application()
     ImGui_ImplGlfw_InitForOpenGL(this->window, true);
     ImGui_ImplOpenGL3_Init("#version 330");
 
+    // Init texture
+    glGenTextures(1, &(this->texture));
+
+    glBindTexture(GL_TEXTURE_3D, this->texture);
+
+    glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, GL_CLAMP);
+    glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, GL_CLAMP);
+    glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP);
+
+    glBindTexture(GL_TEXTURE_3D, 0);
+
     // Instanciate Renderers
     this->rendererOneSlice = new RendererOneSlice();
 }
@@ -83,12 +96,35 @@ Application& Application::getInstance()
     return instance;
 }
 
+void Application::setNiftiData(const NiftiData& niftiData)
+{
+    glBindTexture(GL_TEXTURE_3D, this->texture);
+
+    glTexImage3D(
+        GL_TEXTURE_3D,
+        0,                  // mipmap level
+        GL_R8,              // internal format: 1 channel 8-bit
+        niftiData.header.dim[1],
+        niftiData.header.dim[2],
+        niftiData.header.dim[3],
+        0,                  // border
+        GL_RED,             // format of the pixel data
+        GL_UNSIGNED_BYTE,   // type of the pixel data
+        niftiData.data
+    );
+
+    glBindTexture(GL_TEXTURE_3D, 0);
+
+    this->niftiDim[0] = niftiData.header.dim[1];
+    this->niftiDim[1] = niftiData.header.dim[2];
+    this->niftiDim[2] = niftiData.header.dim[3];
+}
+
 void Application::start()
 {
     this->isRunning = true;
 
-    NiftiData niftiData(this->filepath);
-    this->rendererOneSlice->setNiftiData(niftiData);
+    this->rendererOneSlice->updateVao();
     while (this->isRunning)
     {
         glfwWaitEvents();

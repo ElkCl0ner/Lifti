@@ -45,15 +45,15 @@ void RendererOneSlice::updateVao()
     float sliceAspectRatio;
     if (sliceAxis == Axis::X)
     {
-        sliceAspectRatio = 1.0f * this->niftiDim[2] / this->niftiDim[1];
+        sliceAspectRatio = 1.0f * app.niftiDim[2] / app.niftiDim[1];
     }
     else if (sliceAxis == Axis::Y)
     {
-        sliceAspectRatio = 1.0f * this->niftiDim[0] / this->niftiDim[2];
+        sliceAspectRatio = 1.0f * app.niftiDim[0] / app.niftiDim[2];
     }
     else
     {
-        sliceAspectRatio = 1.0f * this->niftiDim[0] / this->niftiDim[1];
+        sliceAspectRatio = 1.0f * app.niftiDim[0] / app.niftiDim[1];
     }
 
     float verts[6 * (2 + 3)];  // 6 verts with 2 ndc coords and 3 uvw coords
@@ -146,50 +146,11 @@ RendererOneSlice::RendererOneSlice()
     // VAO
     glGenVertexArrays(1, &(this->VAO));
     glGenBuffers(1, &(this->VBO));
-
-    // Generate the 3D texture
-    glGenTextures(1, &(this->texture));
-    glBindTexture(GL_TEXTURE_3D, this->texture);
-
-    glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, GL_CLAMP);
-    glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, GL_CLAMP);
-    glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP);
-
-    glBindTexture(GL_TEXTURE_3D, 0);
 }
 
 RendererOneSlice::~RendererOneSlice()
 {
-    glDeleteTextures(1, &(this->texture));
     glDeleteProgram(this->program);
-}
-
-void RendererOneSlice::setNiftiData(const NiftiData& niftiData)
-{
-    glBindTexture(GL_TEXTURE_3D, this->texture);
-
-    glTexImage3D(
-        GL_TEXTURE_3D,
-        0,                  // mipmap level
-        GL_R8,              // internal format: 1 channel 8-bit
-        niftiData.header.dim[1],
-        niftiData.header.dim[2],
-        niftiData.header.dim[3],
-        0,                  // border
-        GL_RED,             // format of the pixel data
-        GL_UNSIGNED_BYTE,   // type of the pixel data
-        niftiData.data
-    );
-
-    glBindTexture(GL_TEXTURE_3D, 0);
-
-    this->niftiDim[0] = niftiData.header.dim[1],
-    this->niftiDim[1] = niftiData.header.dim[2],
-    this->niftiDim[2] = niftiData.header.dim[3],
-
-    this->updateVao();
 }
 
 void RendererOneSlice::onEvent(char typeMask, struct State& previousState, struct State& currentState)
@@ -238,13 +199,15 @@ void RendererOneSlice::onEvent(char typeMask, struct State& previousState, struc
 
 void RendererOneSlice::onRender()
 {
+    Application& app = Application::getInstance();
+
     glUseProgram(this->program);
 
     GLint loc = glGetUniformLocation(this->program, "volumeTex");
     glUniform1i(loc, 0);
 
     glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_3D, this->texture);
+    glBindTexture(GL_TEXTURE_3D, app.texture);
 
     glBindVertexArray(this->VAO);
     glDrawArrays(GL_TRIANGLES, 0, 6);

@@ -18,17 +18,13 @@ class RendererOneSlice
         GLuint VAO;
         GLuint VBO;
         GLuint program;
-        GLuint texture;
 
         Axis sliceAxis = Axis::X;
-        unsigned int niftiDim[3] = {0};
-
-        void updateVao();
 
     public:
         RendererOneSlice();
         ~RendererOneSlice();
-        void setNiftiData(const NiftiData& niftiData);
+        void updateVao();
         void onEvent(char typeMask, struct State& previousState, struct State& currentState);
         void onRender();
 };
