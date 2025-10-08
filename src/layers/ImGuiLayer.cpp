@@ -18,19 +18,10 @@ void ImGuiLayer::onRender()
 {
     Application& app = Application::getInstance();
 
-    // Start ImGui frame
-    ImGui_ImplOpenGL3_NewFrame();
-    ImGui_ImplGlfw_NewFrame();
-    ImGui::NewFrame();
-
     // Settings window
-    ImGui::Begin("Settings");
+    ImGui::Begin("Settings", nullptr, ImGuiWindowFlags_NoCollapse);
 
     ImGui::SliderFloat("Scroll speed", &(app.niftiViewLayer->scrollSpeed), 0.001f, 0.1f);
 
     ImGui::End();
-
-    // Render
-    ImGui::Render();
-    ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 }

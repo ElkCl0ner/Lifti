@@ -7,6 +7,7 @@
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
+#include <nfd.hpp>
 
 #include "EventManager.hpp"
 
@@ -53,6 +54,9 @@ Application::Application()
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO(); (void)io;
 
+    // Setup NFD
+    NFD_Init();
+
     // Style
     ImGui::StyleColorsDark();
     glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
@@ -73,6 +77,9 @@ Application::~Application()
     delete this->imGuiLayer;
     delete this->sidebarLayer;
     delete this->niftiViewLayer;
+
+    // Quit NFD
+    NFD_Quit();
 
     // Shutdown ImGui
     ImGui_ImplOpenGL3_Shutdown();
@@ -109,13 +116,25 @@ void Application::start()
         char eventTypeMask = EventManager::queryState(previousState, currentState);
         if (eventTypeMask)
         {
+            this->sidebarLayer->onEvent(eventTypeMask, previousState, currentState);
             this->niftiViewLayer->onEvent(eventTypeMask, previousState, currentState);
         }
 
         // Render
         glClear(GL_COLOR_BUFFER_BIT);
+
+        // Start ImGui frame
+        ImGui_ImplOpenGL3_NewFrame();
+        ImGui_ImplGlfw_NewFrame();
+        ImGui::NewFrame();
+
         this->niftiViewLayer->onRender();
+        this->sidebarLayer->onRender();
         this->imGuiLayer->onRender();
+
+        // Render
+        ImGui::Render();
+        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
         // Swap buffers
         glfwSwapBuffers(window);

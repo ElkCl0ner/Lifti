@@ -31,6 +31,7 @@ struct State
         int KEY_4 = GLFW_RELEASE;
         int LEFT = GLFW_RELEASE;
         int RIGHT = GLFW_RELEASE;
+        int SPACE = GLFW_RELEASE;
     }
     keyboard;
 };
