@@ -165,8 +165,10 @@ NiftiViewLayer::~NiftiViewLayer()
     glDeleteProgram(this->program);
 }
 
-void NiftiViewLayer::setNiftiData(const NiftiData& niftiData)
+void NiftiViewLayer::setNiftiData(const std::string& filepath)
 {
+    NiftiData niftiData(filepath.c_str());
+
     glBindTexture(GL_TEXTURE_3D, this->texture);
 
     glTexImage3D(

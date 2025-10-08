@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 #include <glad/glad.h>
 
 #include "EventManager.hpp"
@@ -33,7 +35,7 @@ class NiftiViewLayer
 
         NiftiViewLayer();
         ~NiftiViewLayer();
-        void setNiftiData(const NiftiData& niftiData);
+        void setNiftiData(const std::string& filepath);
         void onEvent(char typeMask, struct State& previousState, struct State& currentState);
         void onRender();
 };

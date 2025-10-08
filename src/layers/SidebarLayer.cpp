@@ -1,5 +1,6 @@
 #include "layers/SidebarLayer.hpp"
 
+#include <algorithm>
 #include <filesystem>
 #include <iostream>
 
@@ -8,7 +9,15 @@
 #include <imgui_impl_opengl3.h>
 #include <nfd.hpp>
 
+#include "Application.hpp"
 #include "EventManager.hpp"
+
+void SidebarLayer::updateNiftiDataInNiftiViewLayer()
+{
+    Application& app = Application::getInstance();
+    std::string filepath = this->currentWorkingDirectoryPath + "/" + this->niftiFilenamesInCWD[this->selectedNiftiFileIndex];
+    app.niftiViewLayer->setNiftiData(filepath);
+}
 
 SidebarLayer::SidebarLayer()
 {
@@ -18,7 +27,7 @@ SidebarLayer::~SidebarLayer()
 {
 }
 
-void SidebarLayer::setCWD(const char* path)
+void SidebarLayer::setCWD(const std::string& path)
 {
     this->currentWorkingDirectoryPath = path;
 
@@ -38,6 +47,26 @@ void SidebarLayer::setCWD(const char* path)
     }
 }
 
+void SidebarLayer::selectFirstNiftiFile()
+{
+    this->selectedNiftiFileIndex = 0;
+    this->updateNiftiDataInNiftiViewLayer();
+}
+
+bool SidebarLayer::selectNiftiFile(const std::string& filename)
+{
+    for (unsigned int i = 0; i < this->niftiFilenamesInCWD.size(); i++)
+    {
+        if (this->niftiFilenamesInCWD[i] == filename)
+        {
+            this->selectedNiftiFileIndex = i;
+            this->updateNiftiDataInNiftiViewLayer();
+            return true;
+        }
+    }
+    return false;
+}
+
 void SidebarLayer::onEvent(char typeMask, struct State& previousState, struct State& currentState)
 {
     if (typeMask & WINDOW_EVENT)
@@ -48,6 +77,17 @@ void SidebarLayer::onEvent(char typeMask, struct State& previousState, struct St
 
     if (typeMask & KEYBOARD_EVENT)
     {
+        if (currentState.keyboard.DOWN == GLFW_PRESS || currentState.keyboard.DOWN == GLFW_REPEAT)
+        {
+            this->selectedNiftiFileIndex = std::min(((int)this->niftiFilenamesInCWD.size()) - 1, this->selectedNiftiFileIndex + 1);
+            this->updateNiftiDataInNiftiViewLayer();
+        }
+        if (currentState.keyboard.UP == GLFW_PRESS || currentState.keyboard.UP == GLFW_REPEAT)
+        {
+            this->selectedNiftiFileIndex = std::max(0, this->selectedNiftiFileIndex - 1);
+            this->updateNiftiDataInNiftiViewLayer();
+        }
+
         if (previousState.keyboard.SPACE == GLFW_RELEASE && (currentState.keyboard.SPACE == GLFW_PRESS || currentState.keyboard.SPACE == GLFW_REPEAT))
         {
             NFD::UniquePath outPath;
@@ -56,6 +96,7 @@ void SidebarLayer::onEvent(char typeMask, struct State& previousState, struct St
             if (result == NFD_OKAY)
             {
                 this->setCWD(outPath.get());
+                this->selectFirstNiftiFile();
             }
         }
     }
@@ -90,6 +131,7 @@ void SidebarLayer::onRender()
         if (ImGui::Selectable(this->niftiFilenamesInCWD[i].c_str(), this->selectedNiftiFileIndex == i))
         {
             this->selectedNiftiFileIndex = i;
+            this->updateNiftiDataInNiftiViewLayer();
         }
     }
 
