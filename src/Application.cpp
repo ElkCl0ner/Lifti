@@ -76,10 +76,15 @@ Application::Application()
 
     // Instanciate Renderers
     this->rendererOneSlice = new RendererOneSlice();
+    this->imGuiLayer = new ImGuiLayer();
 }
 
 Application::~Application()
 {
+    // Destroy Renderers
+    delete this->imGuiLayer;
+    delete this->rendererOneSlice;
+
     // Shutdown ImGui
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
@@ -127,26 +132,14 @@ void Application::start()
     this->rendererOneSlice->updateVao();
     while (this->isRunning)
     {
-        glfwWaitEvents();
+        glfwPollEvents();
 
         if (glfwWindowShouldClose(this->window))
         {
             this->stop();
         }
 
-        // Start ImGui frame
-        ImGui_ImplOpenGL3_NewFrame();
-        ImGui_ImplGlfw_NewFrame();
-        ImGui::NewFrame();
-
-        // Demo window
-        ImGui::ShowDemoWindow();
-
-        // Render
-        ImGui::Render();
-
-        // Draw
-        glClear(GL_COLOR_BUFFER_BIT);
+        // Handle events
         State previousState;
         State currentState;
         char eventTypeMask = EventManager::queryState(previousState, currentState);
@@ -154,8 +147,11 @@ void Application::start()
         {
             this->rendererOneSlice->onEvent(eventTypeMask, previousState, currentState);
         }
+
+        // Render
+        glClear(GL_COLOR_BUFFER_BIT);
         this->rendererOneSlice->onRender();
-        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+        this->imGuiLayer->onRender();
 
         // Swap buffers
         glfwSwapBuffers(window);

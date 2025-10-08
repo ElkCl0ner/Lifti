@@ -188,12 +188,12 @@ void RendererOneSlice::onEvent(char typeMask, struct State& previousState, struc
 
         if (currentState.keyboard.LEFT == GLFW_PRESS || currentState.keyboard.LEFT == GLFW_REPEAT)
         {
-            app.sliceIndices[(int)this->sliceAxis] = std::max(0.0f, std::min(1.0f, app.sliceIndices[(int)this->sliceAxis] + 0.01f));
+            app.sliceIndices[(int)this->sliceAxis] = std::max(0.0f, std::min(1.0f, app.sliceIndices[(int)this->sliceAxis] + this->scrollSpeed));
             this->updateVao();
         }
         else if (currentState.keyboard.RIGHT == GLFW_PRESS || currentState.keyboard.RIGHT == GLFW_REPEAT)
         {
-            app.sliceIndices[(int)this->sliceAxis] = std::max(0.0f, std::min(1.0f, app.sliceIndices[(int)this->sliceAxis] - 0.01f));
+            app.sliceIndices[(int)this->sliceAxis] = std::max(0.0f, std::min(1.0f, app.sliceIndices[(int)this->sliceAxis] - this->scrollSpeed));
             this->updateVao();
         }
     }

@@ -22,6 +22,8 @@ class RendererOneSlice
         Axis sliceAxis = Axis::X;
 
     public:
+        float scrollSpeed = 0.01f;
+
         RendererOneSlice();
         ~RendererOneSlice();
         void updateVao();
