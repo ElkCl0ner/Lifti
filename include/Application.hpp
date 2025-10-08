@@ -4,6 +4,7 @@
 #include <GLFW/glfw3.h>
 
 #include "layers/ImGuiLayer.hpp"
+#include "layers/SidebarLayer.hpp"
 #include "RendererOneSlice.hpp"
 
 class Application
@@ -16,7 +17,9 @@ class Application
         ~Application();
         
     public:
+        // Layers
         ImGuiLayer* imGuiLayer;
+        SidebarLayer* sidebarLayer;
         RendererOneSlice* rendererOneSlice;
         
         unsigned int windowDim[2] = {1280, 1024};

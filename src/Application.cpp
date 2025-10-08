@@ -76,6 +76,7 @@ Application::Application()
 
     // Instanciate Renderers
     this->rendererOneSlice = new RendererOneSlice();
+    this->sidebarLayer = new SidebarLayer();
     this->imGuiLayer = new ImGuiLayer();
 }
 
@@ -83,6 +84,7 @@ Application::~Application()
 {
     // Destroy Renderers
     delete this->imGuiLayer;
+    delete this->sidebarLayer;
     delete this->rendererOneSlice;
 
     // Shutdown ImGui
