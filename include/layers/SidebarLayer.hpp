@@ -8,6 +8,7 @@ class SidebarLayer
     private:
         std::string currentWorkingDirectoryPath;
         std::vector<std::string> niftiFilenamesInCWD;
+        int selectedNiftiFileIndex = -1;
 
     public:
         SidebarLayer();

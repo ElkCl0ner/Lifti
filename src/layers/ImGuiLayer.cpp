@@ -26,7 +26,7 @@ void ImGuiLayer::onRender()
     // Settings window
     ImGui::Begin("Settings");
 
-    ImGui::SliderFloat("Scroll speed", &(app.rendererOneSlice->scrollSpeed), 0.001f, 0.1f);
+    ImGui::SliderFloat("Scroll speed", &(app.niftiViewLayer->scrollSpeed), 0.001f, 0.1f);
 
     ImGui::End();
 
