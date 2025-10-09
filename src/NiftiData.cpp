@@ -1,17 +1,18 @@
 #include "NiftiData.hpp"
 
+#include <bit>
 #include <fstream>
 #include <iostream>
 #include <limits>
 #include <stdlib.h>
 
-void* readFileIntoBuffer(const char* filepath)
+bool readFileIntoBuffer(const char* filepath, void** outBuffer)
 {
     // Open file in binary mode and move cursor to the end
     std::ifstream file(filepath, std::ios::binary | std::ios::ate);
     if (!file)
     {
-        return nullptr;
+        return false;
     }
 
     // Get file size
@@ -19,21 +20,20 @@ void* readFileIntoBuffer(const char* filepath)
     file.seekg(0, std::ios::beg);
 
     // Allocate memory
-    void* buffer = malloc(size);
-    if (!buffer)
+    *outBuffer = malloc(size);
+    if (!*outBuffer)
     {
-        return nullptr;
+        return false;
     }
 
     // Read file into buffer
-    if (!file.read(static_cast<char*>(buffer), size))
+    if (!file.read(static_cast<char*>(*outBuffer), size))
     {
-        free(buffer);
-        return nullptr;
+        free(*outBuffer);
+        return false;
     }
 
-    // Return buffer
-    return buffer;
+    return true;
 }
 
 /**
@@ -44,17 +44,17 @@ bool parseNiftiHeader(void* data, struct NiftiHeader& header)
     struct NiftiHeader* dataHeader = (struct NiftiHeader*)data;
     header = *dataHeader;
 
-    if (header.sizeof_hdr == 348)
+    if (header.sizeof_hdr == (int32_t)348)
     {
         return false;
     }
-    else if (header.sizeof_hdr == 1543569408)  // That is the representation of 348 in opposite endianness.
+    else if (header.sizeof_hdr == std::byteswap((int32_t)348))
     {
         return true;
     }
     else
     {
-        throw std::runtime_error("Could not parse invalid Nifti header.");
+        throw std::runtime_error("[ERROR] Invalid Nifti header.");
     }
 }
 
@@ -82,8 +82,8 @@ unsigned char* parseNiftiData(void* data, uint16_t datatype, uint16_t sizeX, uin
 
 NiftiData::NiftiData(const char* filepath)
 {
-    void* filedata = readFileIntoBuffer(filepath);
-    if (!filedata)
+    void* filedata = nullptr;
+    if (!readFileIntoBuffer(filepath, &filedata))
     {
         std::cerr << "[ERROR] NiftiData failed to read the file: '" << filepath << "'\n";
         return;
@@ -96,6 +96,8 @@ NiftiData::NiftiData(const char* filepath)
     }
 
     this->data = parseNiftiData((void*)((char*)filedata + (int)this->header.vox_offset), this->header.datatype, this->header.dim[1], this->header.dim[2], this->header.dim[3]);
+
+    free(filedata);
 }
 
 NiftiData::~NiftiData()

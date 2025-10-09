@@ -1,7 +1,7 @@
 #!/bin/bash
 
 g++ \
--std=c++20 \
+-std=c++23 \
 src/*.cpp src/layers/*.cpp third-party/src/* \
 -I include -I third-party/include \
 -L third-party/lib-mac \
