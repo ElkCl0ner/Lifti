@@ -23,6 +23,7 @@ class NiftiViewLayer
         GLuint program;
         GLuint texture;
 
+        bool isEnabled = false;
         View view = View::X;
         unsigned int windowDim[2] = {1280, 1024};
         unsigned int niftiDim[3] = {0u, 0u, 0u};
@@ -35,6 +36,8 @@ class NiftiViewLayer
 
         NiftiViewLayer();
         ~NiftiViewLayer();
+        void enable();
+        void disable();
         void setNiftiData(const std::string& filepath);
         void onEvent(char typeMask, struct State& previousState, struct State& currentState);
         void onRender();

@@ -18,7 +18,7 @@ class SidebarLayer
         SidebarLayer();
         ~SidebarLayer();
         void setCWD(const std::string& path);
-        void selectFirstNiftiFile();
+        bool selectFirstNiftiFile();
         bool selectNiftiFile(const std::string& filename);
         void onEvent(char typeMask, struct State& previousState, struct State& currentState);
         void onRender();

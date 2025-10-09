@@ -24,18 +24,33 @@ int main(int argc, char* argv[]) {
             app.sidebarLayer->setCWD(path.parent_path().string());
             if (!app.sidebarLayer->selectNiftiFile(path.filename().string()))
             {
-                app.sidebarLayer->selectFirstNiftiFile();
+                if (app.sidebarLayer->selectFirstNiftiFile())
+                {
+                    app.niftiViewLayer->enable();
+                }
+            }
+            else
+            {
+                app.niftiViewLayer->enable();
             }
         }
         else if (std::filesystem::is_directory(path))
         {
             app.sidebarLayer->setCWD(path.string());
-            app.sidebarLayer->selectFirstNiftiFile();
+            if(app.sidebarLayer->selectFirstNiftiFile())
+            {
+                app.niftiViewLayer->enable();
+            }
         }
         else
         {
             throw std::exception();
         }
+    }
+    catch(const std::runtime_error& e)
+    {
+        std::cerr << e.what() << std::endl;
+        return 1;
     }
     catch(const std::exception& e)
     {

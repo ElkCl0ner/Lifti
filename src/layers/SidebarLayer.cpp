@@ -41,16 +41,19 @@ void SidebarLayer::setCWD(const std::string& path)
         }
         this->niftiFilenamesInCWD.push_back(filename);
     }
-    for (const std::string& filename : this->niftiFilenamesInCWD)
-    {
-        std::cout << filename << std::endl;
-    }
 }
 
-void SidebarLayer::selectFirstNiftiFile()
+bool SidebarLayer::selectFirstNiftiFile()
 {
+    if (this->niftiFilenamesInCWD.empty())
+    {
+        this->selectedNiftiFileIndex = -1;
+        return false;
+    }
+
     this->selectedNiftiFileIndex = 0;
     this->updateNiftiDataInNiftiViewLayer();
+    return true;
 }
 
 bool SidebarLayer::selectNiftiFile(const std::string& filename)
@@ -95,8 +98,17 @@ void SidebarLayer::onEvent(char typeMask, struct State& previousState, struct St
             nfdresult_t result = NFD::PickFolder(outPath);
             if (result == NFD_OKAY)
             {
+                Application& app = Application::getInstance();
+
                 this->setCWD(outPath.get());
-                this->selectFirstNiftiFile();
+                if (this->selectFirstNiftiFile())
+                {
+                    app.niftiViewLayer->enable();
+                }
+                else
+                {
+                    app.niftiViewLayer->disable();
+                }
             }
         }
     }

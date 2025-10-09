@@ -165,6 +165,16 @@ NiftiViewLayer::~NiftiViewLayer()
     glDeleteProgram(this->program);
 }
 
+void NiftiViewLayer::enable()
+{
+    this->isEnabled = true;
+}
+
+void NiftiViewLayer::disable()
+{
+    this->isEnabled = false;
+}
+
 void NiftiViewLayer::setNiftiData(const std::string& filepath)
 {
     NiftiData niftiData(filepath.c_str());
@@ -193,6 +203,11 @@ void NiftiViewLayer::setNiftiData(const std::string& filepath)
 
 void NiftiViewLayer::onEvent(char typeMask, struct State& previousState, struct State& currentState)
 {
+    if (!this->isEnabled)
+    {
+        return;
+    }
+
     if (typeMask & WINDOW_EVENT)
     {
         this->windowDim[0] = currentState.window.width;
@@ -236,6 +251,11 @@ void NiftiViewLayer::onEvent(char typeMask, struct State& previousState, struct 
 
 void NiftiViewLayer::onRender()
 {
+    if (!this->isEnabled)
+    {
+        return;
+    }
+
     glUseProgram(this->program);
 
     GLint loc = glGetUniformLocation(this->program, "volumeTex");
