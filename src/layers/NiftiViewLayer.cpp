@@ -32,7 +32,7 @@ const char* fragmentShaderSource = R"(
 
     void main()
     {
-        float value = texture(volumeTex, texCoord).r * 20.0f;
+        float value = texture(volumeTex, texCoord).r;
         fragColor = vec4(value, value, value, 1.0);
     }
 )";
@@ -177,7 +177,12 @@ void NiftiViewLayer::disable()
 
 void NiftiViewLayer::setNiftiData(const std::string& filepath)
 {
-    NiftiData niftiData(filepath.c_str());
+    NiftiData* niftiData = NiftiData::build(filepath);
+    if (!niftiData)
+    {
+        this->disable();
+        return;
+    }
 
     glBindTexture(GL_TEXTURE_3D, this->texture);
 
@@ -185,20 +190,21 @@ void NiftiViewLayer::setNiftiData(const std::string& filepath)
         GL_TEXTURE_3D,
         0,                  // mipmap level
         GL_R8,              // internal format: 1 channel 8-bit
-        niftiData.header.dim[1],
-        niftiData.header.dim[2],
-        niftiData.header.dim[3],
+        niftiData->header.dim[1],
+        niftiData->header.dim[2],
+        niftiData->header.dim[3],
         0,                  // border
         GL_RED,             // format of the pixel data
         GL_UNSIGNED_BYTE,   // type of the pixel data
-        niftiData.data
+        niftiData->data
     );
 
     glBindTexture(GL_TEXTURE_3D, 0);
 
-    this->niftiDim[0] = niftiData.header.dim[1];
-    this->niftiDim[1] = niftiData.header.dim[2];
-    this->niftiDim[2] = niftiData.header.dim[3];
+    this->niftiDim[0] = niftiData->header.dim[1];
+    this->niftiDim[1] = niftiData->header.dim[2];
+    this->niftiDim[2] = niftiData->header.dim[3];
+    this->enable();
 }
 
 void NiftiViewLayer::onEvent(char typeMask, struct State& previousState, struct State& currentState)

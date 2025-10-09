@@ -6,6 +6,10 @@
 #include <limits>
 #include <stdlib.h>
 
+////////////////////////////////////////////////////////////////
+//
+//  File Access Helper Functions
+//
 bool readFileIntoBuffer(const char* filepath, void** outBuffer)
 {
     // Open file in binary mode and move cursor to the end
@@ -36,74 +40,108 @@ bool readFileIntoBuffer(const char* filepath, void** outBuffer)
     return true;
 }
 
-/**
- * @returns Whether or not the file has the opposite endianness as this machine.
- */
-bool parseNiftiHeader(void* data, struct NiftiHeader& header)
+////////////////////////////////////////////////////////////////
+//
+//  Nifti Body Parsers
+//
+void niftiBodyParseSignedShort(void* niftiBodyData, size_t numVoxels, unsigned char* outData)
 {
-    struct NiftiHeader* dataHeader = (struct NiftiHeader*)data;
-    header = *dataHeader;
-
-    if (header.sizeof_hdr == (int32_t)348)
+    int16_t* castedData = (int16_t*)niftiBodyData;
+    for (size_t i = 0; i < numVoxels; i++)
     {
-        return false;
+        outData[i] = (unsigned char)castedData[i];
     }
-    else if (header.sizeof_hdr == std::byteswap((int32_t)348))
+}
+
+void niftiBodyParseFloat(void* niftiBodyData, size_t numVoxels, unsigned char* outData)
+{
+    float* castedData = (float*)niftiBodyData;
+
+    float max = std::numeric_limits<float>::min();
+    float min = std::numeric_limits<float>::max();
+    for (size_t i = 0; i < numVoxels; i++)
     {
-        return true;
+        max = std::max(max, castedData[i]);
+        min = std::min(min, castedData[i]);
+    }
+
+    for (size_t i = 0; i < numVoxels; i++)
+    {
+        outData[i] = (unsigned char)((castedData[i] + min) / (max - min) * 255.0f);
+    }
+}
+
+////////////////////////////////////////////////////////////////
+//
+//  Class NiftiData Implementation
+//
+NiftiData::NiftiData()
+{
+}
+
+NiftiData* NiftiData::build(const std::string& filepath)
+{
+    void* filedata = nullptr;
+    if (!readFileIntoBuffer(filepath.c_str(), &filedata))
+    {
+        std::cerr << "[ERROR] NiftiData failed to read the file: '" << filepath << "'\n";
+        return nullptr;
+    }
+
+    // Parse header
+    struct NiftiHeader* header = (struct NiftiHeader*)filedata;
+    bool isOppositeEndian;
+    if (header->sizeof_hdr == 348)
+    {
+        isOppositeEndian = false;
+    }
+    else if (header->sizeof_hdr == std::byteswap(348))
+    {
+        isOppositeEndian = true;
+        std::cerr << "[Not Implemented] The Nifti file uses the opposite endianness to this machine.\n";
+        return nullptr;
     }
     else
     {
-        throw std::runtime_error("[ERROR] Invalid Nifti header.");
+        std::cerr << "[ERROR] NiftiData determined that the parsed header has the wrong format.\n";
+        return nullptr;
     }
-}
 
-/**
- * Parses and normalizes Nifti data.
- * @param data a pointer to the start of the nifti data (past the header)
- */
-unsigned char* parseNiftiData(void* data, uint16_t datatype, uint16_t sizeX, uint16_t sizeY, uint16_t sizeZ)
-{
-    if (datatype != 4)
+    if (header->dim[0] != 3)
     {
-        throw std::runtime_error("[Not Implemented] Only supporting datatype = 4 (short) at the moment.");
+        std::cerr << "[ERROR] The Nifti file does not describe a 3D image.\n";
+        return nullptr;
     }
 
-    int16_t* interpretedData = (int16_t*)data;
-    unsigned char* normalizedData = (unsigned char*)malloc(sizeX * sizeY * sizeZ * sizeof(unsigned char));
-
-    for (uint64_t i = 0; i < sizeX * sizeY * sizeZ; i++)
+    // Parse data
+    void* niftiBodyData = (void*)((char*)filedata+(int)header->vox_offset);
+    size_t numVoxels = header->dim[1] * header->dim[2] * header->dim[3];
+    unsigned char* normalizedData = (unsigned char*)malloc(numVoxels * sizeof(unsigned char*));
+    switch (header->datatype)
     {
-        normalizedData[i] = (unsigned char)interpretedData[i];
+    case (int)NiftiDataType::SIGNED_SHORT:
+        niftiBodyParseSignedShort(niftiBodyData, numVoxels, normalizedData);
+        break;
+    
+    case (int)NiftiDataType::FLOAT:
+        niftiBodyParseFloat(niftiBodyData, numVoxels, normalizedData);
+        break;
+
+    default:
+        std::cerr << "[ERROR/Not Implemented] The datatype of this Nifti file either is not valid or has not been implemented yet...\n";
+        return nullptr;
     }
-
-    return normalizedData;
-}
-
-NiftiData::NiftiData(const char* filepath)
-{
-    void* filedata = nullptr;
-    if (!readFileIntoBuffer(filepath, &filedata))
-    {
-        std::cerr << "[ERROR] NiftiData failed to read the file: '" << filepath << "'\n";
-        return;
-    }
-
-    bool isOppositeEndian = parseNiftiHeader(filedata, this->header);
-    if (isOppositeEndian)
-    {
-        throw std::runtime_error("[Not Implemented] This file is reverse endian.");
-    }
-
-    this->data = parseNiftiData((void*)((char*)filedata + (int)this->header.vox_offset), this->header.datatype, this->header.dim[1], this->header.dim[2], this->header.dim[3]);
 
     free(filedata);
+
+    // Return NiftiData
+    NiftiData* output = new NiftiData();
+    output->header = *header;
+    output->data = normalizedData;
+    return output;
 }
 
 NiftiData::~NiftiData()
 {
-    if (this->data)
-    {
-        free(this->data);
-    }
+    free(this->data);
 }

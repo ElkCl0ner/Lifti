@@ -1,6 +1,30 @@
 #pragma once
 
-#include <stdint.h>
+#include <cstdint>
+#include <string>
+
+enum class NiftiDataType
+{
+    UNKNOWN = 0,
+    BOOL = 1,
+    UNSIGNED_CHAR = 2,
+    SIGNED_SHORT = 4,
+    SIGNED_INT = 8,
+    FLOAT = 16,
+    COMPLEX = 32,
+    DOUBLE = 64,
+    RGB = 128,
+    ALL = 255,
+    SIGNED_CHAR = 256,
+    UNSIGNED_SHORT = 512,
+    UNSIGNED_INT = 768,
+    LONG_LONG = 1024,
+    UNSIGNED_LONG_LONG = 1280,
+    LONG_DOUBLE = 1536,
+    DOUBLE_PAIR = 1792,
+    LONG_DOUBLE_PAIR = 2048,
+    RGBA = 2304,
+};
 
 #pragma pack(push, 1)
 struct NiftiHeader
@@ -54,10 +78,12 @@ struct NiftiHeader
 class NiftiData
 {
     private:
+        NiftiData();
 
     public:
         struct NiftiHeader header;
         unsigned char* data = nullptr;  // 3D array of greyscale voxels (each voxel is represented by 1 byte)
-        NiftiData(const char* filepath);
+
         ~NiftiData();
+        static NiftiData* build(const std::string& filepath);
 };
