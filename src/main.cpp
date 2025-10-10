@@ -22,7 +22,7 @@ int main(int argc, char* argv[]) {
         if (std::filesystem::is_regular_file(path))
         {
             app.sidebarLayer->setCWD(path.parent_path().string());
-            if (!app.sidebarLayer->selectNiftiFile(path.filename().string()))
+            if (!app.sidebarLayer->selectNiftiFile(path.filename()))
             {
                 if (app.sidebarLayer->selectFirstNiftiFile())
                 {

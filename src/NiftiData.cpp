@@ -44,30 +44,33 @@ bool readFileIntoBuffer(const char* filepath, void** outBuffer)
 //
 //  Nifti Body Parsers
 //
-void niftiBodyParseSignedShort(void* niftiBodyData, size_t numVoxels, unsigned char* outData)
+template <typename T>
+void niftiParseBody(void* niftiBodyData, size_t numVoxels, bool normalize, unsigned char* outData)
 {
-    int16_t* castedData = (int16_t*)niftiBodyData;
-    for (size_t i = 0; i < numVoxels; i++)
+    T* castedData = (T*)niftiBodyData;
+
+    if (normalize)
     {
-        outData[i] = (unsigned char)castedData[i];
+        T max = std::numeric_limits<T>::min();
+        T min = std::numeric_limits<T>::max();
+
+        for (size_t i = 0; i < numVoxels; i++)
+        {
+            max = std::max(max, castedData[i]);
+            min = std::min(min, castedData[i]);
+        }
+
+        for (size_t i = 0; i < numVoxels; i++)
+        {
+            outData[i] = (unsigned char)((1.0f * castedData[i] + min) / (max - min) * 255.0f);
+        }
     }
-}
-
-void niftiBodyParseFloat(void* niftiBodyData, size_t numVoxels, unsigned char* outData)
-{
-    float* castedData = (float*)niftiBodyData;
-
-    float max = std::numeric_limits<float>::min();
-    float min = std::numeric_limits<float>::max();
-    for (size_t i = 0; i < numVoxels; i++)
+    else
     {
-        max = std::max(max, castedData[i]);
-        min = std::min(min, castedData[i]);
-    }
-
-    for (size_t i = 0; i < numVoxels; i++)
-    {
-        outData[i] = (unsigned char)((castedData[i] + min) / (max - min) * 255.0f);
+        for (size_t i = 0; i < numVoxels; i++)
+        {
+            outData[i] = (unsigned char)castedData[i];
+        }
     }
 }
 
@@ -79,12 +82,18 @@ NiftiData::NiftiData()
 {
 }
 
-NiftiData* NiftiData::build(const std::string& filepath)
+NiftiData* NiftiData::build(const std::filesystem::path& filepath)
 {
+    // Detect GRACE
+    bool isGrace = filepath.filename().string().find(".grace.nii") != std::string::npos;
+    std::cout << isGrace << std::endl;
+    // TODO: Consider also verifying that the data represents a valid GRACE segmentation
+
+    // Read file
     void* filedata = nullptr;
     if (!readFileIntoBuffer(filepath.c_str(), &filedata))
     {
-        std::cerr << "[ERROR] NiftiData failed to read the file: '" << filepath << "'\n";
+        std::cerr << "[ERROR] NiftiData failed to read the file: '" << filepath.c_str() << "'\n";
         return nullptr;
     }
 
@@ -120,11 +129,11 @@ NiftiData* NiftiData::build(const std::string& filepath)
     switch (header->datatype)
     {
     case (int)NiftiDataType::SIGNED_SHORT:
-        niftiBodyParseSignedShort(niftiBodyData, numVoxels, normalizedData);
+        niftiParseBody<int16_t>(niftiBodyData, numVoxels, true, normalizedData);
         break;
     
     case (int)NiftiDataType::FLOAT:
-        niftiBodyParseFloat(niftiBodyData, numVoxels, normalizedData);
+        niftiParseBody<float>(niftiBodyData, numVoxels, true, normalizedData);
         break;
 
     default:

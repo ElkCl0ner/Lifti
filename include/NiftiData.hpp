@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <filesystem>
 #include <string>
 
 enum class NiftiDataType
@@ -81,9 +82,10 @@ class NiftiData
         NiftiData();
 
     public:
+        bool isGraceSegmentation;
         struct NiftiHeader header;
         unsigned char* data = nullptr;  // 3D array of greyscale voxels (each voxel is represented by 1 byte)
 
         ~NiftiData();
-        static NiftiData* build(const std::string& filepath);
+        static NiftiData* build(const std::filesystem::path& filepath);
 };
