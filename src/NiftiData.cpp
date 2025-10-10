@@ -86,7 +86,6 @@ NiftiData* NiftiData::build(const std::filesystem::path& filepath)
 {
     // Detect GRACE
     bool isGrace = filepath.filename().string().find(".grace.nii") != std::string::npos;
-    std::cout << isGrace << std::endl;
     // TODO: Consider also verifying that the data represents a valid GRACE segmentation
 
     // Read file
@@ -129,7 +128,7 @@ NiftiData* NiftiData::build(const std::filesystem::path& filepath)
     switch (header->datatype)
     {
     case (int)NiftiDataType::SIGNED_SHORT:
-        niftiParseBody<int16_t>(niftiBodyData, numVoxels, true, normalizedData);
+        niftiParseBody<int16_t>(niftiBodyData, numVoxels, false, normalizedData);
         break;
     
     case (int)NiftiDataType::FLOAT:
@@ -145,6 +144,7 @@ NiftiData* NiftiData::build(const std::filesystem::path& filepath)
 
     // Return NiftiData
     NiftiData* output = new NiftiData();
+    output->isGraceSegmentation = isGrace;
     output->header = *header;
     output->data = normalizedData;
     return output;

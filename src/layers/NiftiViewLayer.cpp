@@ -25,15 +25,31 @@ const char* vertexShaderSource = R"(
 const char* fragmentShaderSource = R"(
     #version 330 core
 
-    uniform sampler3D volumeTex;
+    uniform usampler3D volumeTex;
 
     in vec3 texCoord;
     out vec4 fragColor;
 
     void main()
     {
-        float value = texture(volumeTex, texCoord).r;
+        float value = float(texture(volumeTex, texCoord).r) / 255.0;
         fragColor = vec4(value, value, value, 1.0);
+    }
+)";
+
+const char* graceFragmentShaderSource = R"(
+    #version 330 core
+
+    uniform usampler3D volumeTex;
+    uniform sampler1D graceColorMappingTex;
+
+    in vec3 texCoord;
+    out vec4 fragColor;
+
+    void main()
+    {
+        uint value = texture(volumeTex, texCoord).r;
+        fragColor = texelFetch(graceColorMappingTex, int(value), 0);
     }
 )";
 
@@ -139,8 +155,9 @@ void NiftiViewLayer::updateVao()
 
 NiftiViewLayer::NiftiViewLayer()
 {
-    // Create Program
+    // Create Programs
     this->program = createProgram(vertexShaderSource, fragmentShaderSource);
+    this->programGrace = createProgram(vertexShaderSource, graceFragmentShaderSource);
 
     // VAO
     glGenVertexArrays(1, &(this->VAO));
@@ -158,11 +175,27 @@ NiftiViewLayer::NiftiViewLayer()
     glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP);
 
     glBindTexture(GL_TEXTURE_3D, 0);
+
+    // Init grace color map texture
+    glGenTextures(1, &(this->textureGraceColorMapping));
+
+    glBindTexture(GL_TEXTURE_1D, this->textureGraceColorMapping);
+
+    glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+
+    glBindTexture(GL_TEXTURE_1D, 0);
 }
 
 NiftiViewLayer::~NiftiViewLayer()
 {
+    glDeleteTextures(1, &(this->texture));
+    glDeleteTextures(1, &(this->textureGraceColorMapping));
+    glDeleteBuffers(1, &(this->VBO));
+    glDeleteVertexArrays(1, &(this->VAO));
     glDeleteProgram(this->program);
+    glDeleteProgram(this->programGrace);
 }
 
 void NiftiViewLayer::enable()
@@ -173,6 +206,24 @@ void NiftiViewLayer::enable()
 void NiftiViewLayer::disable()
 {
     this->isEnabled = false;
+}
+
+void NiftiViewLayer::updateGraceColorMap()
+{
+    glBindTexture(GL_TEXTURE_1D, this->textureGraceColorMapping);
+
+    glTexImage1D(
+        GL_TEXTURE_1D,
+        0,                  // mipmap level
+        GL_RGBA32F,
+        sizeof(this->graceColors),
+        0,                  // border
+        GL_RGBA,          // format of the pixel data
+        GL_FLOAT,   // type of the pixel data
+        this->graceColors
+    );
+
+    glBindTexture(GL_TEXTURE_1D, 0);
 }
 
 void NiftiViewLayer::setNiftiData(const std::string& filepath)
@@ -189,18 +240,23 @@ void NiftiViewLayer::setNiftiData(const std::string& filepath)
     glTexImage3D(
         GL_TEXTURE_3D,
         0,                  // mipmap level
-        GL_R8,              // internal format: 1 channel 8-bit
+        GL_R8UI,            // internal format: 1 channel 8-bit
         niftiData->header.dim[1],
         niftiData->header.dim[2],
         niftiData->header.dim[3],
         0,                  // border
-        GL_RED,             // format of the pixel data
+        GL_RED_INTEGER,     // format of the pixel data
         GL_UNSIGNED_BYTE,   // type of the pixel data
         niftiData->data
     );
 
     glBindTexture(GL_TEXTURE_3D, 0);
 
+    this->isGrace = niftiData->isGraceSegmentation;
+    if (this->isGrace)
+    {
+        this->updateGraceColorMap();
+    }
     this->niftiDim[0] = niftiData->header.dim[1];
     this->niftiDim[1] = niftiData->header.dim[2];
     this->niftiDim[2] = niftiData->header.dim[3];
@@ -262,10 +318,20 @@ void NiftiViewLayer::onRender()
         return;
     }
 
-    glUseProgram(this->program);
+    if (isGrace)
+    {
+        glUseProgram(this->programGrace);
+        glUniform1i(glGetUniformLocation(this->programGrace, "volumeTex"), 0);
+        glUniform1i(glGetUniformLocation(this->programGrace, "graceColorMappingTex"), 1);
 
-    GLint loc = glGetUniformLocation(this->program, "volumeTex");
-    glUniform1i(loc, 0);
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_1D, this->textureGraceColorMapping);
+    }
+    else
+    {
+        glUseProgram(this->program);
+        glUniform1i(glGetUniformLocation(this->program, "volumeTex"), 0);
+    }
 
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_3D, this->texture);
@@ -275,4 +341,5 @@ void NiftiViewLayer::onRender()
     glBindVertexArray(0);
 
     glBindTexture(GL_TEXTURE_3D, 0);
+    glBindTexture(GL_TEXTURE_1D, 0);
 }
