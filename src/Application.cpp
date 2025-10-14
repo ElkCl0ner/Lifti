@@ -19,12 +19,12 @@ Application::Application()
         throw std::runtime_error("Failed to initialize GLFW");
     }
 
-    // OpenGL version 3.3 Core
+    // Setup GLFW
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    // Create window
+    // Create GLFW window
     this->window = glfwCreateWindow(1280, 1024, "Lifti", nullptr, nullptr);
     if (!this->window)
     {
@@ -33,7 +33,7 @@ Application::Application()
     }
     glfwMakeContextCurrent(this->window);
 
-    // Bind event callbacks
+    // Bind GLFW event callbacks
     glfwSetFramebufferSizeCallback(this->window, EventManager::onWindowResize);
     glfwSetMouseButtonCallback(this->window, EventManager::onMouseButton);
     glfwSetCursorPosCallback(this->window, EventManager::onCursorPosition);
@@ -49,21 +49,21 @@ Application::Application()
         throw std::runtime_error("Failed to initialize GLAD.");
     }
 
-    // Setup Dear ImGui
+    // Init Dear ImGui
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO(); (void)io;
 
-    // Setup NFD
-    NFD_Init();
-
-    // Style
-    ImGui::StyleColorsDark();
-    glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
-
     // Init ImGui backends
     ImGui_ImplGlfw_InitForOpenGL(this->window, true);
     ImGui_ImplOpenGL3_Init("#version 330");
+
+    // Setup Dear ImGui
+    ImGui::StyleColorsDark();
+    glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
+
+    // Setup NFD
+    NFD_Init();
 
     // Instanciate Renderers
     this->niftiViewLayer = new NiftiViewLayer();
@@ -132,11 +132,9 @@ void Application::start()
         this->sidebarLayer->onRender();
         this->imGuiLayer->onRender();
 
-        // Render
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
-        // Swap buffers
         glfwSwapBuffers(window);
     }
 }

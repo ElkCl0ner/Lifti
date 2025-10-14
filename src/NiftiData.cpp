@@ -6,10 +6,9 @@
 #include <limits>
 #include <stdlib.h>
 
-////////////////////////////////////////////////////////////////
-//
-//  File Access Helper Functions
-//
+//==============================================================
+// File Access Helper Functions
+//==============================================================
 bool readFileIntoBuffer(const char* filepath, void** outBuffer)
 {
     // Open file in binary mode and move cursor to the end
@@ -40,10 +39,9 @@ bool readFileIntoBuffer(const char* filepath, void** outBuffer)
     return true;
 }
 
-////////////////////////////////////////////////////////////////
-//
-//  Nifti Body Parsers
-//
+//==============================================================
+// Nifti Body Parsers
+//==============================================================
 template <typename T>
 void niftiParseBody(void* niftiBodyData, size_t numVoxels, bool normalize, unsigned char* outData)
 {
@@ -74,10 +72,9 @@ void niftiParseBody(void* niftiBodyData, size_t numVoxels, bool normalize, unsig
     }
 }
 
-////////////////////////////////////////////////////////////////
-//
-//  Class NiftiData Implementation
-//
+//==============================================================
+// NiftiData - Class Implementation
+//==============================================================
 NiftiData::NiftiData()
 {
 }

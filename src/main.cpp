@@ -1,9 +1,13 @@
+#include <cassert>
 #include <filesystem>
 #include <iostream>
 
 #include "Application.hpp"
 #include "NiftiData.hpp"
 
+//==============================================================
+// Helper functions - Print Help
+//==============================================================
 void printUsage(const char* argv0)
 {
     std::cout << "Usage: " << argv0 << " [path]" << std::endl;
@@ -12,54 +16,83 @@ void printUsage(const char* argv0)
 void printHelpMessage(const char* argv0)
 {}
 
+//==============================================================
+// Application initializers
+//==============================================================
+void initWithDir(Application& app, const std::filesystem::path& path)
+{
+    app.sidebarLayer->setCWD(path.string());
+
+    if (app.sidebarLayer->selectFirstNiftiFile())
+    {
+        app.niftiViewLayer->enable();
+        return;
+    }
+}
+
+void initWithFile(Application& app, const std::filesystem::path& path)
+{
+    app.sidebarLayer->setCWD(path.parent_path().string());
+
+    if (app.sidebarLayer->selectNiftiFile(path.filename().string()))
+    {
+        app.niftiViewLayer->enable();
+        return;
+    }
+
+    if (app.sidebarLayer->selectFirstNiftiFile())
+    {
+        app.niftiViewLayer->enable();
+        return;
+    }
+}
+
+//==============================================================
+// Main
+//==============================================================
 int main(int argc, char* argv[]) {
+
+    if (argc > 2)
+    {
+        printUsage(argv[0]);
+        return 1;
+    }
 
     Application& app = Application::getInstance();
 
-    std::filesystem::path path(argv[1]);
-    try
+    if (argc == 2)
     {
-        if (std::filesystem::is_regular_file(path))
+        std::filesystem::path path(argv[1]);
+        try
         {
-            app.sidebarLayer->setCWD(path.parent_path().string());
-            if (!app.sidebarLayer->selectNiftiFile(path.filename()))
+            if (std::filesystem::is_directory(path))
             {
-                if (app.sidebarLayer->selectFirstNiftiFile())
-                {
-                    app.niftiViewLayer->enable();
-                }
+                initWithDir(app, path);
+            }
+            else if (std::filesystem::is_regular_file(path))
+            {
+                initWithFile(app, path);
             }
             else
             {
-                app.niftiViewLayer->enable();
+                throw std::exception();
             }
         }
-        else if (std::filesystem::is_directory(path))
+        catch(const std::runtime_error& e)
         {
-            app.sidebarLayer->setCWD(path.string());
-            if(app.sidebarLayer->selectFirstNiftiFile())
-            {
-                app.niftiViewLayer->enable();
-            }
+            std::cerr << e.what() << std::endl;
+            return 1;
         }
-        else
+        catch(const std::exception& e)
         {
-            throw std::exception();
+            std::cerr << "Invalid path...\n";
+            printUsage(argv[0]);
+            return 1;
         }
-    }
-    catch(const std::runtime_error& e)
-    {
-        std::cerr << e.what() << std::endl;
-        return 1;
-    }
-    catch(const std::exception& e)
-    {
-        std::cerr << "Invalid path...\n";
-        printUsage(argv[0]);
-        return 1;
     }
 
     app.start();
 
     return 0;
+
 }

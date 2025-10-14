@@ -7,6 +7,9 @@
 
 #include "GlUtils.hpp"
 
+//==============================================================
+// Shaders source
+//==============================================================
 const char* vertexShaderSource = R"(
     #version 330 core
 
@@ -53,6 +56,9 @@ const char* graceFragmentShaderSource = R"(
     }
 )";
 
+//==============================================================
+// NiftiViewLayer - Class Implementation
+//==============================================================
 void NiftiViewLayer::updateVao()
 {
     float windowAspectRatio = 1.0f * (this->windowDim[0] - 256) / this->windowDim[1];
@@ -186,14 +192,21 @@ NiftiViewLayer::NiftiViewLayer()
     glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 
     glBindTexture(GL_TEXTURE_1D, 0);
+
+    this->updateGraceColorMap();
 }
 
 NiftiViewLayer::~NiftiViewLayer()
 {
+    // Delete Textures
     glDeleteTextures(1, &(this->texture));
     glDeleteTextures(1, &(this->textureGraceColorMapping));
+
+    // Delete Buffers
     glDeleteBuffers(1, &(this->VBO));
     glDeleteVertexArrays(1, &(this->VAO));
+
+    // Delete Programs
     glDeleteProgram(this->program);
     glDeleteProgram(this->programGrace);
 }
@@ -253,10 +266,6 @@ void NiftiViewLayer::setNiftiData(const std::string& filepath)
     glBindTexture(GL_TEXTURE_3D, 0);
 
     this->isGrace = niftiData->isGraceSegmentation;
-    if (this->isGrace)
-    {
-        this->updateGraceColorMap();
-    }
     this->niftiDim[0] = niftiData->header.dim[1];
     this->niftiDim[1] = niftiData->header.dim[2];
     this->niftiDim[2] = niftiData->header.dim[3];
