@@ -126,7 +126,7 @@ void SidebarLayer::onRender()
     ImVec2 wasd1Size(256, 256);
     ImGui::SetNextWindowPos(wasd1Pos, ImGuiCond_Always);
     ImGui::SetNextWindowSize(wasd1Size, ImGuiCond_Always);
-    ImGui::Begin("Nifti Properties", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove);
+    ImGui::Begin("Nifti Properties", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus);
 
     ImGui::Text("hahaha");
 
@@ -136,7 +136,7 @@ void SidebarLayer::onRender()
     ImVec2 wasd2Size(256, this->windowDim[1] - 256);
     ImGui::SetNextWindowPos(wasd2Pos, ImGuiCond_Always);
     ImGui::SetNextWindowSize(wasd2Size, ImGuiCond_Always);
-    ImGui::Begin("Dir Contents", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove);
+    ImGui::Begin("Dir Contents", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus);
 
     for (unsigned int i = 0; i < this->niftiFilenamesInCWD.size(); i++)
     {

@@ -83,5 +83,17 @@ void EventManager::onKey(GLFWwindow*, int key, int scancode, int action, int mod
     case GLFW_KEY_SPACE:
         EventManager::currentState.keyboard.SPACE = action;
         break;
+
+    case GLFW_KEY_H:
+        EventManager::currentState.keyboard.H = action;
+        break;
+
+    case GLFW_KEY_S:
+        EventManager::currentState.keyboard.S = action;
+        break;
+
+    case GLFW_KEY_D:
+        EventManager::currentState.keyboard.D = action;
+        break;
     }
 }

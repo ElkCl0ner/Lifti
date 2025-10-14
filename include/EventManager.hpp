@@ -34,6 +34,9 @@ struct State
         int UP = GLFW_RELEASE;
         int DOWN = GLFW_RELEASE;
         int SPACE = GLFW_RELEASE;
+        int H = GLFW_RELEASE;
+        int S = GLFW_RELEASE;
+        int D = GLFW_RELEASE;
     }
     keyboard;
 };

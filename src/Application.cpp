@@ -7,6 +7,7 @@
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
+#include <implot.h>
 #include <nfd.hpp>
 
 #include "EventManager.hpp"
@@ -58,6 +59,9 @@ Application::Application()
     ImGui_ImplGlfw_InitForOpenGL(this->window, true);
     ImGui_ImplOpenGL3_Init("#version 330");
 
+    // Init ImPlot
+    ImPlot::CreateContext();
+
     // Setup Dear ImGui
     ImGui::StyleColorsDark();
     glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
@@ -80,6 +84,9 @@ Application::~Application()
 
     // Quit NFD
     NFD_Quit();
+
+    // Shutdown ImPlot
+    ImPlot::DestroyContext();
 
     // Shutdown ImGui
     ImGui_ImplOpenGL3_Shutdown();
@@ -116,6 +123,7 @@ void Application::start()
         char eventTypeMask = EventManager::queryState(previousState, currentState);
         if (eventTypeMask)
         {
+            this->imGuiLayer->onEvent(eventTypeMask, previousState, currentState);
             this->sidebarLayer->onEvent(eventTypeMask, previousState, currentState);
             this->niftiViewLayer->onEvent(eventTypeMask, previousState, currentState);
         }
