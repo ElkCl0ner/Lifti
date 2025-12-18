@@ -124,12 +124,44 @@ NiftiData* NiftiData::build(const std::filesystem::path& filepath)
     unsigned char* normalizedData = (unsigned char*)malloc(numVoxels * sizeof(unsigned char*));
     switch (header->datatype)
     {
+    case (int)NiftiDataType::UNSIGNED_CHAR:
+        niftiParseBody<uint8_t>(niftiBodyData, numVoxels, false, normalizedData);
+        break;
+
     case (int)NiftiDataType::SIGNED_SHORT:
         niftiParseBody<int16_t>(niftiBodyData, numVoxels, false, normalizedData);
+        break;
+
+    case (int)NiftiDataType::SIGNED_INT:
+        niftiParseBody<int32_t>(niftiBodyData, numVoxels, false, normalizedData);
         break;
     
     case (int)NiftiDataType::FLOAT:
         niftiParseBody<float>(niftiBodyData, numVoxels, true, normalizedData);
+        break;
+
+    case (int)NiftiDataType::DOUBLE:
+        niftiParseBody<double>(niftiBodyData, numVoxels, true, normalizedData);
+        break;
+
+    case (int)NiftiDataType::SIGNED_CHAR:
+        niftiParseBody<int8_t>(niftiBodyData, numVoxels, true, normalizedData);
+        break;
+
+    case (int)NiftiDataType::UNSIGNED_SHORT:
+        niftiParseBody<uint16_t>(niftiBodyData, numVoxels, true, normalizedData);
+        break;
+
+    case (int)NiftiDataType::UNSIGNED_INT:
+        niftiParseBody<uint32_t>(niftiBodyData, numVoxels, true, normalizedData);
+        break;
+
+    case (int)NiftiDataType::LONG_LONG:
+        niftiParseBody<int64_t>(niftiBodyData, numVoxels, true, normalizedData);
+        break;
+
+    case (int)NiftiDataType::UNSIGNED_LONG_LONG:
+        niftiParseBody<uint64_t>(niftiBodyData, numVoxels, true, normalizedData);
         break;
 
     default:
